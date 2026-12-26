@@ -210,6 +210,13 @@ if [[ -n "$hardware_rays" ]]; then
     settings+=(BAREMETAL_LOST_WRAPS=1 BAREMETAL_TARGETS_LET_GO=60 BAREMETAL_MALLOC_FLUSH_S=2
       BAREMETAL_TRACE_MEMORY=30 BAREMETAL_TRACE_FRAME_TIME=3)
   fi
+  # From 32 GB, measured on an M3 Max with 48 GB: a clear is done by the pass that draws next (1 ms less GPU time a
+  # frame; the picture stayed right with its verify value), and a submission's slots are read by all threads, the
+  # title's copied views and the buffers a slot names by a view's number with them (4.6 ms less CPU time a frame for
+  # submitting; a verify run of the last two compared 202.9 million slots, none differed).
+  # Below 32 GB no drive has had them yet.
+  (( ram_bytes < 32 * 1073741824 )) || settings+=(BAREMETAL_RENDER_FOLD_CLEARS=1 BAREMETAL_SLOT_THREADS=1
+    BAREMETAL_SLOT_COPIES=1 BAREMETAL_SLOT_NAMED=1)
   preset "--hardware-rays" "${settings[@]}"
 fi
 # Frame generation reads the depth and motion of that form of the title's upscaler, with Series X too.
